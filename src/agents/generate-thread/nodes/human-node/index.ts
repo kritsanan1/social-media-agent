@@ -235,6 +235,18 @@ export async function humanNode(
   let imageState: { imageUrl: string; mimeType: string } | undefined =
     undefined;
   const processedImage = await processImageInput(castArgs.image);
+
+  if (
+    processedImage &&
+    typeof processedImage === "object" &&
+    "error" in processedImage
+  ) {
+    return {
+      next: "unknownResponse",
+      userResponse: processedImage.error,
+    };
+  }
+
   if (processedImage && processedImage !== "remove") {
     imageState = processedImage;
   } else if (processedImage === "remove") {
@@ -247,7 +259,6 @@ export async function humanNode(
     next: "schedulePost",
     scheduleDate: postDate,
     threadPosts,
-    // TODO: Update so if the mime type is blacklisted, it re-routes to human node with an error message.
     image: imageState,
     userResponse: undefined,
   };

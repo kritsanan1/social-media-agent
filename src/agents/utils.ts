@@ -300,25 +300,33 @@ export function extractMimeTypeFromBase64(base64String: string): string | null {
  */
 export async function processImageInput(
   imageInput: string,
-): Promise<Image | "remove" | undefined> {
+): Promise<Image | "remove" | { error: string } | undefined> {
   if (imageInput.toLowerCase() === "remove" || !imageInput) {
     return "remove";
   }
 
   if (isValidUrl(imageInput)) {
-    const { contentType } = await imageUrlToBuffer(imageInput);
+    try {
+      const { contentType } = await imageUrlToBuffer(imageInput);
 
-    if (BLACKLISTED_MIME_TYPES.find((mt) => contentType.startsWith(mt))) {
-      return undefined;
+      if (BLACKLISTED_MIME_TYPES.find((mt) => contentType.startsWith(mt))) {
+        return {
+          error: `MIME type '${contentType}' is not allowed. Supported types: image/jpeg, image/png, image/gif, image/webp.`,
+        };
+      }
+
+      return {
+        imageUrl: imageInput,
+        mimeType: contentType,
+      };
+    } catch (e: any) {
+      return {
+        error: `Failed to process image: ${e.message}`,
+      };
     }
-
-    return {
-      imageUrl: imageInput,
-      mimeType: contentType,
-    };
   }
 
-  return undefined;
+  return { error: "Invalid image URL provided." };
 }
 
 // Regex to match markdown image syntax: ![alt text](url)
