@@ -115,6 +115,18 @@ export async function humanNode(
 
   let imageState: Image | undefined = undefined;
   const processedImage = await processImageInput(castArgs.image);
+
+  if (
+    processedImage &&
+    typeof processedImage === "object" &&
+    "error" in processedImage
+  ) {
+    return {
+      next: "unknownResponse",
+      userResponse: processedImage.error,
+    } as RepurposerPostInterruptUpdate;
+  }
+
   if (processedImage && processedImage !== "remove") {
     imageState = processedImage;
   } else if (processedImage === "remove") {
